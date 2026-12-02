@@ -49,9 +49,9 @@ async function checkWidth(page, label) {
     label + ' overflows the viewport: ' + JSON.stringify(layout));
 }
 
-async function downloadHandoff(page) {
+async function downloadHandoff(page, selector = '[data-download]') {
   const pending = page.waitForEvent('download');
-  await page.locator('[data-download]').click();
+  await page.locator(selector).click();
   const download = await pending;
   assert.equal(await download.failure(), null);
   const bytes = await fs.readFile(await download.path());
@@ -59,6 +59,11 @@ async function downloadHandoff(page) {
     document: JSON.parse(bytes.toString('utf8')),
     file: { name: download.suggestedFilename(), mimeType: 'application/json', buffer: bytes },
   };
+}
+async function checkQueue(page, review, referred, ready) {
+  for (const [state, count] of Object.entries({ review, referred, ready })) {
+    await hasText(page, '[data-queue-state="' + state + '"] dd', new RegExp('^' + count + '$'));
+  }
 }
 
 async function upload(page, file, feedback) {
@@ -92,6 +97,14 @@ async function review(browser, device) {
     };
     await open('revision');
     await hasText(page, '.tag.held', /On hold/i);
+    await checkQueue(page, 2, 0, 1);
+    const mirror = await context.newPage();
+    await mirror.goto(new URL('?case=clean', base).href, { waitUntil: 'load' });
+    await checkQueue(mirror, 2, 0, 1);
+    await page.bringToFront();
+    await page.locator('[data-next-step]').click();
+    assert.ok(await page.locator('[data-issue="field-revision"] details').evaluate(el => el.open));
+    assert.ok(await page.locator('[data-issue="field-revision"] summary').evaluate(el => el === document.activeElement));
     await checkWidth(page, name + ' initial workspace');
     step = 'guide, drawing highlights and original evidence';
     await page.locator('[data-guide]').click();
@@ -115,8 +128,12 @@ async function review(browser, device) {
     await hasText(page, '.doc-text', /REVISION: B/);
 
     step = 'on-device OCR and lexical retrieval';
+    const pendingNote = 'Preserve this unsaved note while OCR and the reference search run.';
+    const note = page.locator(form('field-revision') + ' textarea');
+    await note.fill(pendingNote);
     await page.locator('[data-run]').click();
     await hasText(page, '#ocr-status', /Live OCR completed/i, 90000);
+    assert.equal(await note.inputValue(), pendingNote);
     await hasText(page, '.doc-text', /PART ID: PL-104/);
     await hasText(page, '.tag.held', /On hold/i);
     await page.locator('[data-view="reference"]').click();
@@ -125,7 +142,8 @@ async function review(browser, device) {
     assert.equal(await page.locator('#ref-results .ref-item').count(), 1);
     await page.locator('#clause-search').fill('unobtainium');
     await hasText(page, '#ref-results', /No matching clause/);
-    await page.locator('[data-view="compare"]').click();
+    await page.locator('[data-next-step]').click();
+    assert.equal(await note.inputValue(), pendingNote);
 
     step = 'guided referral and source-backed resolution';
     const revision = page.locator(form('field-revision'));
@@ -133,10 +151,17 @@ async function review(browser, device) {
     await revision.getByRole('button', { name: 'Refer to Engineering' }).click();
     await hasText(page, '.tag.held', /On hold/i);
     await hasText(page, '.exception.referred', /CL-104-02/);
+    await checkQueue(page, 1, 1, 1);
+    await checkQueue(mirror, 1, 1, 1);
+    await page.locator('[data-next-step]').click();
+    assert.ok(await revision.locator('select').evaluate(el => el === document.activeElement));
     await revision.locator('select').selectOption('CL-104-02');
     await revision.locator('textarea').fill('The written customer confirmation identifies revision B for this enquiry.');
     await revision.getByRole('button', { name: 'Record clarification' }).click();
     await hasText(page, '.tag.ready', /Ready for estimating/i);
+    await checkQueue(page, 1, 0, 2);
+    await checkQueue(mirror, 1, 0, 2);
+    await mirror.close();
     await hasText(page, '.effective', /B.*CL-104-02/);
     await page.locator('[data-view="log"]').click();
     assert.equal(await page.locator('.audit-item').count(), 2);
@@ -169,7 +194,7 @@ async function review(browser, device) {
     await hasText(page, '.tag.ready', /Ready for estimating/i);
     assert.equal(await page.locator('.field-row').count(), 5);
     assert.equal(await page.locator('.exception').count(), 0);
-    await page.locator('[data-transfer]').click();
+    await page.locator('#next-action[data-state="ready"] button').click();
     await hasText(page, '#feedback', /RFQ-208 accepted/);
     assert.equal(await page.locator('#receipt-count').textContent(), '2');
 
@@ -181,7 +206,8 @@ async function review(browser, device) {
     await hasText(page, '.exception.referred', /Awaiting a source document/);
     assert.equal(await page.locator('form[data-action="resolve"]').count(), 0);
     await hasText(page, '.tag.held', /On hold/i);
-    const held = await downloadHandoff(page);
+    await checkQueue(page, 0, 1, 2);
+    const held = await downloadHandoff(page, '#next-action[data-state="awaiting"] button');
     assert.equal(held.document.documentType, 'clarification-draft');
     await page.locator('nav a[href="inbox.html"]').click();
     await page.locator('#import-button:enabled').waitFor();

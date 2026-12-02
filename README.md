@@ -1,16 +1,17 @@
 # Drawing Desk
 
-A browser-based technical quotation review workspace. An estimator compares a customer enquiry with an engineering drawing, follows a discrepancy back to its source, records a clarification and transfers the checked packet to a separate estimating inbox.
+A browser-based technical quotation review workspace. Start with a sample to resolve a discrepancy and transfer the checked packet to estimating. Bring your own drawing and customer enquiry to compare the requested fields with the selected image or PDF page and prepare a clarification brief.
 
 **[Upload a drawing or use your camera](https://rongsenzhang.github.io/drawing-desk/upload.html) · [Open the quotation workspace](https://rongsenzhang.github.io/drawing-desk/) · [Read the operator guide](docs/operator-guide.md)**
 
 | Try it | What to look for |
 | --- | --- |
 | [Read a sample image](https://rongsenzhang.github.io/drawing-desk/upload.html?sample=revision) | Inspect the prepared image. Run English OCR on your device, then select **Send to OpenAI** to compare an independent GPT-6.2 Astra reading. Check the part ID, revision, material, finish and specification against the image. |
-| [Resolve an enquiry](https://rongsenzhang.github.io/drawing-desk/?case=revision) | Two source documents disagree. Follow the evidence, record the supplied customer clarification and transfer the checked packet to the [estimating inbox](https://rongsenzhang.github.io/drawing-desk/inbox.html). |
+| [Resolve an enquiry](https://rongsenzhang.github.io/drawing-desk/?case=revision#workspace) | Two source documents disagree. Follow the evidence, record the supplied customer clarification and transfer the checked packet to the [estimating inbox](https://rongsenzhang.github.io/drawing-desk/inbox.html). |
+| [Compare a customer enquiry](https://rongsenzhang.github.io/drawing-desk/upload.html?sample=revision) | Run browser OCR and load the sample customer enquiry, or enter your own. Compare the two sources, copy specific questions for clarification, and download the provisional review as plain text or JSON. |
 | [Change the scan](https://rongsenzhang.github.io/drawing-desk/scan-lab.html) | Remove a field from a copy of the matched drawing, rerun OCR on the changed pixels and watch how missing evidence affects the handoff. |
 
-![Drawing Desk showing a stockroom label drawing, the conflicting revision values and an engineering referral](docs/media/workspace.png)
+![The quotation review home and live sample enquiry queue](docs/media/workspace.png)
 
 ## A three-minute walkthrough
 
@@ -32,7 +33,7 @@ The public samples use fictional workshop identification plates. Technical check
 | Integration | Both a JSON file and a same-tab transfer exercise a second estimating consumer. It replays the evidence and decisions, rejects changed or held documents and deduplicates received packets. |
 | Delivery | GitHub Pages serves the browser application. A separate Worker provides optional hosted inference, with default limits of 100 attempts per UTC day and 5 per client per ten-minute window. Visitors use the site without a login or API key. |
 
-Reviewer-uploaded images and readings last for the page visit. They remain provisional even where both readers agree. The inbox accepts replayable handoffs from the three controlled, fictional packets. Uploads have no associated controlled RFQ, clause set or customer clarification. The three original fixtures support testing and demonstration; no model was trained on them.
+Reviewer-uploaded images and readings last for the page visit. They remain provisional even where both readers agree. The inbox accepts replayable handoffs from the three controlled, fictional packets. For an upload, the reviewer supplies the customer’s requested values independently. The provisional brief records the exact prepared image, selected PDF page when relevant, source readings, discrepancies and requested quantity. It is downloadable at the visitor’s request. A company-controlled document library and sign-off process would be needed to release a real job. The three original fixtures support testing and demonstration; no model was trained on them.
 
 ## Evidence and limits
 

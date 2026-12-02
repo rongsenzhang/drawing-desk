@@ -21,6 +21,11 @@ const state = {
 const storeKey = 'drawing-desk:review:v1';
 let packets, observations, library, modelReadings, analysis;
 let toastTimer;
+const panelMarkup = new Map();
+const containerMarkup = new WeakMap();
+const drafts = new Map();
+let displayedPacket;
+let visitOnly = false;
 const selected = () => packets.find((f) => f.id === state.current);
 const observation = () => state.live[state.current] || observations[state.current];
 const firstQuery = () => analysis.findings.find((f) => f.status !== 'resolved')?.title || 'specification';
@@ -50,15 +55,21 @@ function saveHistory() {
   try {
     localStorage.setItem(storeKey, JSON.stringify(state.history));
   } catch {
+    visitOnly = true;
     notify('Review saved for this visit. Browser storage is unavailable.');
   }
 }
+function reviewPacket(packet) {
+  const obs = state.live[packet.id] || observations[packet.id];
+  const history = state.history[packet.id];
+  return analyzePacket({ ...packet, ocrGeometry: obs }, obs.text, library, Array.isArray(history) ? history : []);
+}
 function recompute() {
-  const history = state.history[state.current];
-  analysis = analyzePacket({...selected(), ocrGeometry:observation()}, observation().text, library, Array.isArray(history) ? history : []);
+  analysis = reviewPacket(selected());
 }
 function choose(id, updateUrl = true) {
   if (!packets.some((p) => p.id === id)) id = 'revision';
+  const switchingPacket = updateUrl && state.current !== id;
   Object.assign(state, initial, { current: id });
   if (updateUrl) {
     const url = new URL(location.href);
@@ -66,6 +77,13 @@ function choose(id, updateUrl = true) {
     history.replaceState(null, '', url);
   }
   render();
+  if (switchingPacket && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    // Only the newly selected packet moves. Reading, typing and background OCR stay still.
+    $('#next-action .next-copy')?.animate(
+      [{ opacity: 0.82, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 165, easing: 'ease-out' },
+    );
+  }
 }
 function buttonTabs(key, current, options) {
   return (
@@ -106,6 +124,56 @@ function cases() {
         '</span></button>',
     )
     .join('');
+}
+function queueOverview() {
+  const counts = { review: 0, referred: 0, ready: 0 };
+  for (const packet of packets) {
+    const review = packet.id === state.current ? analysis : reviewPacket(packet);
+    const status = review.handoffAllowed ? 'ready' : review.counts.open ? 'review' : 'referred';
+    counts[status]++;
+  }
+  const states = [['review', 'Needs review'], ['referred', 'Referred'], ['ready', 'Ready for estimating']];
+  return '<dl class="queue-counts">' + states.map(([key, label]) =>
+    '<div class="queue-stat" data-queue-state="' + key + '"><dt>' + label + '</dt><dd>' + counts[key] + '</dd></div>',
+  ).join('') + '</dl>';
+}
+function nextStep() {
+  const open = analysis.findings.find(f => f.status === 'open');
+  if (open) return {
+    state: 'review', finding: open, title: open.title,
+    detail: 'Compare the source documents and refer this finding to ' + open.route + '.',
+    button: 'Review evidence',
+  };
+  const resolvable = analysis.findings.find(f => f.allowedActions.includes('resolve'));
+  if (resolvable) {
+    const document = analysis.availableEvidence.find(d => d.findingId === resolvable.id);
+    return { state: 'clarify', finding: resolvable, title: 'Check the customer clarification',
+      detail: 'Review ' + document.id + ' before recording the effective value.', button: 'Open clarification form' };
+  }
+  const waiting = analysis.findings.find(f => f.status === 'referred');
+  if (waiting) return {
+    state: 'awaiting', finding: waiting, title: 'Awaiting evidence for ' + waiting.route,
+    detail: waiting.title + '. The draft records what the customer still needs to clarify.',
+    button: 'Download clarification draft',
+  };
+  return { state: 'ready', title: 'Send the checked packet to estimating',
+    detail: 'The receiving inbox will verify the sources and review history.', button: 'Open estimating inbox' };
+}
+function updateContainer(container, markup) {
+  if (container && containerMarkup.get(container) !== markup) {
+    container.innerHTML = markup;
+    containerMarkup.set(container, markup);
+  }
+}
+function renderOverview() {
+  updateContainer($('#queue-overview'), queueOverview());
+  const panel = $('#next-action');
+  if (!panel) return;
+  const step = nextStep();
+  panel.dataset.state = step.state;
+  updateContainer(panel, '<div class="next-copy"><p class="next-label">' + safe(analysis.rfqId) +
+    ' · Next action</p><h2>' + safe(step.title) + '</h2><p>' + safe(step.detail) +
+    '</p></div><button type="button" class="secondary" data-next-step>' + safe(step.button) + '</button>');
 }
 function position(part, total) {
   return ((Math.max(0, Number(part) || 0) * 100) / Math.max(1, total)).toFixed(3) + '%';
@@ -295,7 +363,7 @@ function findingCard(f) {
       '</button><p class="err" role="alert"></p></form>'
     : '';
   return (
-    '<article class="exception ' +
+    '<article data-issue="' + safe(f.id) + '" class="exception ' +
     safe(f.status) +
     '"><span class="label">' +
     safe(f.status + ' · ' + f.route) +
@@ -451,10 +519,74 @@ function transfer() {
     '</p></div><div class="actions"><button class="secondary" data-download>Download JSON</button><button class="primary" data-transfer>Open in inbox</button></div></section>'
   );
 }
+function updatePanel(selector, markup) {
+  if (panelMarkup.get(selector) !== markup) {
+    $(selector).outerHTML = markup;
+    panelMarkup.set(selector, markup);
+  }
+}
+function draftKey(packet, form) {
+  return [packet, form.dataset.finding, form.dataset.action].join('/');
+}
+function updateReviewPanel(markup) {
+  const selector = 'section[aria-labelledby="review-title"]';
+  if (panelMarkup.get(selector) === markup) return;
+  const previous = document.activeElement;
+  const previousForm = previous?.closest('form[data-finding]');
+  const focusKey = previousForm && draftKey(displayedPacket, previousForm);
+  const caret = previous?.tagName === 'TEXTAREA' ? [previous.selectionStart, previous.selectionEnd] : null;
+  for (const form of $(selector).querySelectorAll('form[data-finding]')) {
+    const key = draftKey(displayedPacket, form);
+    const values = Object.fromEntries(new FormData(form));
+    if (Object.values(values).some(Boolean)) drafts.set(key, values);
+    else drafts.delete(key);
+  }
+  updatePanel(selector, markup);
+  for (const form of $(selector).querySelectorAll('form[data-finding]')) {
+    const key = draftKey(state.current, form);
+    const saved = drafts.get(key);
+    if (saved) for (const [name, value] of Object.entries(saved)) form.elements.namedItem(name).value = value;
+    if (key === focusKey && previous.name) {
+      const next = form.elements.namedItem(previous.name);
+      next?.focus({ preventScroll: true });
+      if (caret && next?.tagName === 'TEXTAREA') next.setSelectionRange(...caret);
+    }
+  }
+}
 function render() {
   recompute();
-  $('#cases').innerHTML = cases();
-  $('#board').innerHTML = '<div class="board-grid">' + viewer() + review() + '</div>' + transfer();
+  updateContainer($('#cases'), cases());
+  renderOverview();
+  if (!$('#board .board-grid')) {
+    $('#board').innerHTML = '<div class="board-grid"><section aria-labelledby="source-title"></section>' +
+      '<section aria-labelledby="review-title"></section></div><section class="handoff"></section>';
+  }
+  updatePanel('section[aria-labelledby="source-title"]', viewer());
+  updateReviewPanel(review());
+  updatePanel('#board .handoff', transfer());
+  displayedPacket = state.current;
+}
+function transferToInbox() {
+  try {
+    sessionStorage.setItem('drawing-desk:transfer:v1', JSON.stringify(buildHandoff(analysis)));
+    location.assign('inbox.html');
+  } catch {
+    notify('Download the JSON and import it from the estimating inbox.');
+  }
+}
+function followNextStep() {
+  const step = nextStep();
+  if (step.state === 'ready') return transferToInbox();
+  if (step.state === 'awaiting') return download();
+  state.view = 'compare';
+  state.source = 'drawing';
+  state.field = step.finding.fieldKey;
+  render();
+  const card = document.querySelector('[data-issue="' + CSS.escape(step.finding.id) + '"]');
+  card.querySelector('details').open = true;
+  const target = step.state === 'clarify' ? card.querySelector('select') : card.querySelector('summary');
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'nearest' });
 }
 function download() {
   const doc = buildHandoff(analysis);
@@ -497,7 +629,7 @@ async function runOcr() {
     if (state.current === f.id) {
       render();
       notify(state.errors.has(f.id) ? 'Recognition could not finish.' : 'Live recognition complete.');
-    }
+    } else renderOverview();
   }
 }
 function guideEvents() {
@@ -522,6 +654,7 @@ try {
       $('#cases [aria-pressed="true"]').focus({ preventScroll: true });
       return;
     }
+    if (btn.hasAttribute('data-next-step')) return followNextStep();
     if (btn.dataset.source) {
       state.source = btn.dataset.source;
       render();
@@ -551,14 +684,7 @@ try {
     }
     if (btn.hasAttribute('data-run')) runOcr();
     if (btn.hasAttribute('data-download')) download();
-    if (btn.hasAttribute('data-transfer')) {
-      try {
-        sessionStorage.setItem('drawing-desk:transfer:v1', JSON.stringify(buildHandoff(analysis)));
-        location.assign('inbox.html');
-      } catch {
-        notify('Download the JSON and import it from the estimating inbox.');
-      }
-    }
+    if (btn.hasAttribute('data-transfer')) transferToInbox();
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'markers') {
@@ -579,10 +705,7 @@ try {
     e.preventDefault();
     const values = new FormData(form);
     try {
-      const latest = readHistory();
-      if (latest[state.current]?.length > (state.history[state.current]?.length || 0))
-        state.history[state.current] = latest[state.current];
-      state.history = { ...latest, ...state.history };
+      if (!visitOnly) state.history = readHistory();
       recompute();
       const issue = analysis.findings.find((f) => f.id === form.dataset.finding);
       state.history[state.current] = recordDecision(analysis, issue.id, {
@@ -592,14 +715,18 @@ try {
         evidenceRef: String(values.get('evidenceRef') ?? ''),
       });
       saveHistory();
+      form.reset();
       render();
+      const available = document.querySelector('[data-issue="' + CSS.escape(issue.id) + '"] select') ||
+        document.querySelector('[data-issue="' + CSS.escape(issue.id) + '"] summary');
+      available?.focus({ preventScroll: true });
       notify(form.dataset.action === 'resolve' ? 'Clarification recorded.' : 'Referral recorded.');
     } catch (error) {
       form.querySelector('.err').textContent = error.message;
     }
   });
   window.addEventListener('storage', (e) => {
-    if (e.key === storeKey) {
+    if (!visitOnly && (e.key === storeKey || e.key === null)) {
       state.history = readHistory();
       render();
     }

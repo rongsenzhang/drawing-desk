@@ -155,3 +155,9 @@ patent infringement, then any patent rights granted to you under this License
 for these implementations of WebM shall terminate as of the date such
 litigation is filed.
 ```
+
+## Interface typefaces
+
+Instrument Sans and Instrument Serif are self-hosted Latin WOFF2 files distributed under the SIL Open Font License. [Instrument Sans source](https://github.com/google/fonts/tree/main/ofl/instrumentsans) · [Instrument Sans licence](assets/type/InstrumentSans-OFL.txt) · [Instrument Serif source](https://github.com/google/fonts/tree/main/ofl/instrumentserif) · [Instrument Serif licence](assets/type/InstrumentSerif-OFL.txt)
+
+The homepage hero is an original, generated illustration of a workshop plate. It depicts a generic workshop scene. The evidence viewer uses separate, reproducible synthetic drawings.

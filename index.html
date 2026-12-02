@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#12383c" />
+    <meta name="theme-color" content="#111b22" />
     <meta
       name="description"
       content="Inspect a drawing, compare technical requirements and prepare an evidence-linked estimating handoff. An independent portfolio demonstration."
@@ -11,8 +11,10 @@
     <title>Drawing Desk · Quotation review</title>
     <link rel="icon" href="assets/mark.png" />
     <link rel="stylesheet" href="app/styles.css" />
+    <link rel="stylesheet" href="app/interface.css" />
+    <link rel="stylesheet" href="app/workbench.css" />
   </head>
-  <body>
+  <body class="workbench">
     <a class="skip" href="#workspace">Skip to workspace</a>
     <header class="bar">
       <div class="bar-inner">
@@ -20,33 +22,58 @@
           ><i class="mark" aria-hidden="true"></i>Drawing Desk</a
         >
         <nav aria-label="Main navigation">
-          <a href="#workspace" aria-current="page">Workspace</a
-          ><a class="upload-nav" href="upload.html">Upload or take a photo</a
-          ><a href="inbox.html">Estimating inbox</a><button type="button" data-guide>Guide</button
-          ><a href="https://github.com/rongsenzhang/drawing-desk">GitHub</a>
+          <a href="#workspace" aria-current="page">Workspace</a>
+          <a href="upload.html">Image reader</a>
+          <a href="scan-lab.html">Scan lab</a>
+          <a href="inbox.html">Estimating inbox</a>
         </nav>
       </div>
     </header>
-    <main class="shell" id="workspace">
-      <div class="intro">
-        <div>
-          <p class="kicker"><span class="shortline"></span> Technical quotation</p>
-          <h1>Quotation review</h1>
-          <p class="lead">Compare an enquiry with the drawing before it reaches estimating.</p>
+    <main>
+      <section class="mast" aria-labelledby="home-title">
+        <div class="mast-image" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 640px)" srcset="assets/workbench-small.webp" />
+            <img src="assets/workbench.webp" width="1120" height="747" alt="" fetchpriority="high" />
+          </picture>
         </div>
-        <div class="version">
-          <span class="live-dot"></span> Portfolio demo <span class="mono">v1.0</span>
+        <div class="shell mast-inner">
+          <div class="mast-copy">
+            <h1 id="home-title">Technical<br />quotation <em>review.</em></h1>
+            <p>
+              Check the customer’s enquiry against the drawing. Catch conflicting requirements before a job
+              reaches estimating.
+            </p>
+            <div class="mast-actions">
+              <a class="mast-cta" href="#workspace">Review sample enquiries</a>
+              <a class="mast-link" href="upload.html">Upload a drawing</a>
+            </div>
+          </div>
         </div>
-      </div>
-      <section aria-label="Choose a sample packet" class="selector" id="cases"></section>
-      <div class="mobile-jump"><a href="#review-title">Jump to evidence review</a></div>
-      <div id="board"><p class="loading" role="status">Opening sample packets…</p></div>
-      <noscript>Enable JavaScript to use the review workspace.</noscript>
+      </section>
+      <section class="shell queue-shell" id="workspace" aria-labelledby="queue-title" tabindex="-1">
+        <div class="queue-heading">
+          <div>
+            <h2 id="queue-title">Enquiry queue</h2>
+            <p>Choose a sample packet to inspect its drawing and customer request.</p>
+          </div>
+          <div id="queue-overview" role="region" aria-label="Sample queue status"></div>
+        </div>
+        <section aria-label="Choose a sample packet" class="selector" id="cases"></section>
+        <section id="next-action" aria-label="Next action for this packet"></section>
+        <div class="mobile-jump"><a href="#review-title">Jump to evidence review</a></div>
+        <div id="board"><p class="loading" role="status">Opening sample packets…</p></div>
+        <noscript>Enable JavaScript to use the review workspace.</noscript>
+      </section>
     </main>
     <footer>
       <div class="shell foot">
-        <span>Drawing Desk <span class="muted">/</span> Independent portfolio project</span
-        ><span>Synthetic sample packets · OpenAI reading available on request</span>
+        <span>Drawing Desk <span class="muted">/</span> Independent portfolio demo · v1.1</span>
+        <div class="foot-links">
+          <button type="button" data-guide>Operator guide</button>
+          <a href="https://github.com/rongsenzhang/drawing-desk/blob/main/docs/role-map.md">KTP role map</a>
+          <a href="https://github.com/rongsenzhang/drawing-desk">GitHub</a>
+        </div>
       </div>
     </footer>
     <dialog id="guide">

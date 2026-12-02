@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#12383c" />
+    <meta name="theme-color" content="#111b22" />
     <meta
       name="description"
       content="Photograph or upload a drawing to compare an OpenAI reading with independent browser OCR."
@@ -12,6 +12,7 @@
     <link rel="icon" href="assets/mark.png" />
     <link rel="stylesheet" href="app/styles.css" />
     <link rel="stylesheet" href="app/upload.css" />
+    <link rel="stylesheet" href="app/interface.css" />
   </head>
   <body>
     <a class="skip" href="#reader">Skip to image reader</a>
@@ -35,7 +36,7 @@
             Read a drawing from a photo or file. Compare each proposed value with the source image.
           </p>
         </div>
-        <a class="sample-link" href="upload.html?sample=revision">Try a sample drawing</a>
+        <div class="reader-links"><a class="sample-link" href="upload.html?sample=revision">Try a sample drawing</a><a class="sample-link" href="#custom-enquiry">Compare a customer enquiry</a></div>
       </div>
       <div class="reader-layout">
         <section class="panel" aria-labelledby="input-title">
@@ -128,6 +129,39 @@
           </div>
         </section>
       </div>
+      <section class="panel enquiry-panel" id="custom-enquiry" aria-labelledby="enquiry-heading">
+        <div class="panel-head"><h2 id="enquiry-heading">Compare a customer enquiry</h2></div>
+        <div class="reader-controls">
+          <p>Enter the values from the customer's RFQ independently. Compare them with this drawing to prepare an internal clarification brief.</p>
+          <button id="use-sample-enquiry" type="button" class="secondary" hidden>Use the sample customer enquiry</button>
+          <form id="enquiry-form" autocomplete="off">
+            <fieldset><legend>Customer RFQ</legend>
+              <div class="enquiry-inputs">
+                <label>Enquiry reference <span>(optional)</span><input name="reference" maxlength="160"></label>
+                <label>Requested quantity<input name="quantity" inputmode="numeric" maxlength="32"></label>
+                <label>Part ID<input name="partId" maxlength="160"></label>
+                <label>Revision<input name="revision" maxlength="160"></label>
+                <label>Material<input name="material" maxlength="160"></label>
+                <label>Finish<input name="finish" maxlength="160"></label>
+                <label>Specification<input name="spec" maxlength="160"></label>
+              </div>
+              <label class="enquiry-notes">Reviewer notes <span>(optional)</span><textarea name="notes" rows="2" maxlength="2000"></textarea></label>
+            </fieldset>
+            <p class="subtext" id="enquiry-hint">Run browser OCR on the selected page before comparing the enquiry.</p>
+            <button id="compare-enquiry" type="submit" class="primary" disabled aria-describedby="enquiry-hint">Compare enquiry</button>
+          </form>
+          <p id="enquiry-outcome" role="status" aria-live="polite"></p>
+          <div id="enquiry-detail"></div>
+          <div class="reader-actions">
+            <button id="copy-questions" type="button" class="primary" hidden>Copy clarification questions</button>
+            <button id="download-enquiry-text" type="button" class="secondary" hidden>Download brief (.txt)</button>
+            <button id="download-enquiry" type="button" class="text-button" hidden>Download evidence (.json)</button>
+          </div>
+          <p id="copy-feedback" class="subtext" role="status"></p>
+          <div id="copy-fallback" hidden><label for="question-text">Clarification questions</label><textarea id="question-text" readonly rows="7"></textarea></div>
+          <p class="subtext">The comparison runs in this tab. Downloads include your entries, source filename, page details and evidence. The JSON also includes the full OCR transcript. Pricing and approval remain with the estimator.</p>
+        </div>
+      </section>
       <noscript>Enable JavaScript to prepare an image and run the readers.</noscript>
     </main>
     <footer>

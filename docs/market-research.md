@@ -1,6 +1,6 @@
 # Midland Aerospace and the quotation market
 
-**Research date: 20 November 2026.** Drawing Desk explores a decision an estimator faces before pricing a job: are the customer’s drawing, enquiry and supporting specifications consistent enough to proceed, or is a clarification needed? NTU describes this need in a 32-month project with Midland Aerospace. The company’s public pages provide context for the question. The examples in Drawing Desk are independently authored. [NTU vacancy](https://vacancies.ntu.ac.uk/Job/JobDetail?JobId=2643) · [KTP project description](https://iuk-ktp.org.uk/job/ai-automation-solutions-developer/)
+**Research date: 20 November 2026. Vacancy, role profile and manufacturing scope checked again on 2 December 2026.** Drawing Desk explores a decision an estimator faces before pricing a job: are the customer’s drawing, enquiry and supporting specifications consistent enough to proceed, or is a clarification needed? NTU describes this need in a 32-month project with Midland Aerospace. The company’s public pages provide context for the question. The examples in Drawing Desk are independently authored. [NTU vacancy](https://vacancies.ntu.ac.uk/Job/JobDetail?JobId=2643) · [KTP project description](https://iuk-ktp.org.uk/job/ai-automation-solutions-developer/)
 
 ## The manufacturing business
 
@@ -20,6 +20,14 @@ Customers can bring their own designs for manufacture. Midland offers machining,
 ### A real example of why document identity matters
 
 At the review date, two routes on the company website led to heat-treatment certificates with different numbers and expiry dates. The Approvals page linked a certificate expiring **31 August 2026**. The Documents page linked one expiring **29 February 2028**. Both certificates refer readers to the qualified manufacturers list for the applicable service scope. A reviewer seeing only the earlier PDF could draw the wrong conclusion about current cover. A useful review tool keeps the source, date and scope visible and refers competing records to a qualified reviewer. [Certificate linked from Approvals](https://www.midlandaerospace.com/documents/Certificate_Nadcap_Heat_Treating.pdf) · [Certificate linked from Documents](https://www.midlandaerospace.com/documents/certificate-HT-LETTER.pdf)
+
+## How the evidence shaped version 1.1
+
+Midland publicly identifies Airbus aftermarket spares and passenger-to-freighter conversions as core markets. NTU names Airbus, Boeing and aftermarket opportunities as growth targets. The supplier offers multiple manufacturing and inspection processes against customer design data, so a legible part number alone cannot establish what the customer has requested. The KTP brief also calls for technical validation, information retrieval, workflow integration and knowledge transfer. [Midland overview](https://www.midlandaerospace.com/) · [Manufacturing services](https://www.midlandaerospace.com/capabilities-and-services/) · [NTU vacancy](https://vacancies.ntu.ac.uk/Job/JobDetail?JobId=2643) · [Formal role profile](https://vacancies.ntu.ac.uk/Job/GetJobAdvertDocument?Id=8412&JobId=2643)
+
+In the demo, a reviewer can compare the requested version and finish with the drawing, see a specific disagreement, and prepare a question with both readings. The queue directs the next reviewer to the source evidence, a customer response or estimating intake as appropriate. The sample routes to Engineering, Quality and Commercial are design assumptions. Validating them would require observing those teams, measuring baseline review time and asking a second reviewer to independently adjudicate missed requirements.
+
+Bending Spoons uses a prominent opening statement followed by concrete product examples, strong contrast between sections and selective typographic emphasis. Drawing Desk adapts that sequence into a short introduction, a live queue and source evidence. Both entry routes are visible immediately. Static, responsive artwork and self-hosted fonts keep the opening independent of an animation library. Responsive image selection, native links, optional short transitions and reduced-motion support serve the review task. [Bending Spoons homepage](https://bendingspoons.com/)
 
 ## Manufacturers with overlapping capabilities
 

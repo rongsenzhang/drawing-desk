@@ -26,6 +26,7 @@ Set `BASE_URL` to test a different URL, including a GitHub Pages project path. F
 
 ## What the script checks
 
+- Exercise queue counts and next actions as a sample moves from held to referred to ready. Retain a draft while reviewing a reference or running OCR.
 - Open the operator guide and switch between the original enquiry, scan and OCR transcript.
 - Highlight revision evidence on the scan, toggle detected holes and rerun actual OCR.
 - Search for a clause by ID and exercise the no-results state.
@@ -35,3 +36,6 @@ Set `BASE_URL` to test a different URL, including a GitHub Pages project path. F
 - Check for horizontal overflow on the workspace, open guide and inbox, and for unexpected external requests, failed network resources or JavaScript errors.
 
 Pre-release local runs passed in Chromium and WebKit, at both viewport sizes, on 20 November 2026. The phone checks use emulated viewports and touch settings. They do not establish behaviour on physical devices, real customer documents or a production estimating system.
+
+
+The upload-to-enquiry workflow has a separate check. With the static server running, execute `node scripts/enquiry-smoke.cjs`. It opens the actual PDF and runs local OCR. The optional model response is simulated to reproduce a disagreement. The test checks both output dispositions and invalidation of an earlier brief when the source or inputs change.

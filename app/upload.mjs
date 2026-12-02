@@ -1,4 +1,5 @@
 import { apiBase } from './service-config.mjs';
+import { attachEnquiryReview } from './enquiry-review-ui.mjs';
 import { keys, localFields, modelReading, compareField, imageHeader, maxInputBytes, maxOutputBytes } from './upload-reading.mjs';
 
 const el = id => document.getElementById(id);
@@ -6,8 +7,14 @@ const state = {
   version: 0, original: null, name: '', rotation: 0, prepared: null, url: '', local: null, remote: null,
   localJob: null, remoteJob: null, camera: null, cameraEpoch: 0, cameraPending: false, preparing: false,
   pdf: null, pdfLoad: null, pageRender: null, page: 1, located: null,
+  source: null, modelAttempted: false, sampleSource: null,
 };
 const set = (id, text) => { el(id).textContent = text; };
+const enquiry = attachEnquiryReview(() => ({
+  source: state.source, local: state.local, remote: state.remote, modelAttempted: state.modelAttempted,
+  sample: state.source && state.rotation === 0 && state.original === state.sampleSource?.file ? state.sampleSource.fixture : null,
+  busy: state.preparing || Boolean(state.localJob || state.remoteJob)
+}));
 const httpMessage = status => ({
   400: 'The service could not read this image. Try a clear photo of one page.',
   401: 'The hosted OpenAI service is unavailable. You can still run browser OCR.',
@@ -28,6 +35,7 @@ function syncControls() {
   el('rotate').disabled = !ready;
   el('clear').disabled = !state.original && !state.preparing;
   el('camera-start').disabled = Boolean(state.camera) || state.cameraPending;
+  enquiry.refresh();
 }
 
 function stopCamera() {
@@ -42,6 +50,7 @@ function stopCamera() {
 
 function discardReadings() {
   state.version++;
+  state.source = null; state.modelAttempted = false; enquiry.invalidate();
   state.remoteJob?.abort();
   state.localJob?.abort();
   state.remoteJob = null; state.localJob = null;
@@ -91,6 +100,16 @@ async function presentRaster(source, width, height, rotation, name, version) {
   }
   if (blob.size > maxOutputBytes) throw new Error('The prepared image still exceeds 1 MiB. Crop to the relevant area and retry.');
   if (version !== state.version) return;
+  const digest = globalThis.crypto?.subtle
+    ? await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+    : null;
+  if (version !== state.version) return;
+  state.source = Object.freeze({
+    name:state.name, kind:state.pdf ? 'pdf' : 'image', page:state.page, pages:state.pdf?.count || 1,
+    rotationDegrees:rotation * 90, width:canvas.width, height:canvas.height,
+    preparedMediaType:blob.type,
+    preparedImageSha256:digest ? Array.from(new Uint8Array(digest),byte => byte.toString(16).padStart(2,'0')).join('') : null
+  });
   state.prepared = blob; state.url = URL.createObjectURL(blob);
   const preview = el('preview'); preview.src = state.url; preview.hidden = false;
   el('empty-image').hidden = true; el('preview-frame').hidden = false;
@@ -121,6 +140,8 @@ async function selectPage(number, rotation = 0) {
 }
 
 async function prepare(file, name, rotation = 0) {
+  if (file !== state.sampleSource?.file) state.sampleSource = null;
+  if (file !== state.original) enquiry.invalidate(true);
   closePdf(); stopCamera(); set('camera-status', ''); set('image-error', ''); discardReadings();
   state.original = file; state.name = name; state.rotation = rotation; state.preparing = true;
   const version = state.version;
@@ -165,6 +186,8 @@ async function prepare(file, name, rotation = 0) {
 }
 
 function clearImage() {
+  state.sampleSource = null;
+  enquiry.invalidate(true);
   closePdf(); stopCamera(); state.original = null; state.preparing = false; discardReadings();
   el('image-file').value = ''; el('camera-file').value = '';
   set('file-caption', 'No image selected.'); set('image-error', ''); set('camera-status', '');
@@ -271,12 +294,13 @@ async function recognizeAll(blob, signal) {
 async function readLocal() {
   if (!state.prepared || state.localJob) return;
   const version = state.version, controller = new AbortController();
+  enquiry.invalidate();
   state.localJob = controller; state.local = null; renderResults();
   set('local-status', 'Starting the local English reader…'); set('transcript', 'Reading…'); syncControls();
   try {
     const text = await recognizeAll(state.prepared, controller.signal);
     if (version !== state.version) return;
-    state.local = { fields: localFields(text), readAt: new Date().toISOString() };
+    state.local = { text, fields: localFields(text), readAt: new Date().toISOString() };
     set('transcript', text || 'No legible text was found.'); set('local-status', text ? 'Browser OCR completed.' : 'Browser OCR completed. No legible text was found.');
   } catch {
     if (version !== state.version) return;
@@ -293,6 +317,7 @@ const dataURL = blob => new Promise((resolve, reject) => {
 });
 async function sendModel() {
   if (!state.prepared || state.remoteJob) return;
+  state.modelAttempted = true; enquiry.invalidate();
   if (!state.local && !state.localJob) void readLocal();
   if (!apiBase) { set('model-status', 'The hosted OpenAI service is unavailable. Browser OCR can still run.'); return; }
   const version = state.version, controller = new AbortController();
@@ -387,6 +412,11 @@ if (['revision', 'clean', 'missing'].includes(sample)) {
     const res = await fetch(new URL('../assets/scans/' + sample + '.png', import.meta.url));
     if (!res.ok) throw new Error();
     const blob = await res.blob();
-    if (version === state.version) await prepare(blob, 'Sample drawing · ' + sample);
+    const fixture = await fetch(new URL('../data/fixtures.json', import.meta.url))
+      .then(r => r.ok ? r.json() : []).then(rows => rows.find(row => row.id === sample)).catch(() => null);
+    if (version === state.version) {
+      state.sampleSource = fixture ? {file:blob,fixture} : null;
+      await prepare(blob, 'Sample drawing · ' + sample);
+    }
   } catch { if (version === state.version) set('image-error', 'The sample could not be loaded. Choose a saved image to continue.'); }
 }

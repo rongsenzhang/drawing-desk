@@ -1,6 +1,6 @@
 {
   "name": "drawing-desk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Independent quotation intake and drawing review demonstration",
   "engines": {"node": ">=22"},
