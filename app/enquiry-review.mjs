@@ -51,9 +51,19 @@ function fieldCheck(key, label, entered, local, remote, modelState) {
   if (modelState === 'complete') {
     if (!model) reasons.push('The model found missing or uncertain evidence on this page.');
     else {
-      if (!normal(remote.evidence).includes(normal(remote.value)) || !remote.box) {
+      const quoted = localFields(remote.evidence || '').find((field) => field.key === key);
+      const supported =
+        normal(remote.evidence) === normal(remote.value) ||
+        (quoted?.status === 'read' && normal(quoted.value) === normal(remote.value));
+      const box = remote.box;
+      const located =
+        Array.isArray(box) &&
+        box.length === 4 &&
+        box.every((n) => Number.isFinite(n) && n >= 0 && n <= 1000) &&
+        box[2] > box[0] &&
+        box[3] > box[1];
+      if (!supported || !located)
         reasons.push('The model reading has insufficient quoted or located evidence.');
-      }
       if (requested && normal(remote.value) !== normal(entered)) {
         reasons.push('Customer enquiry and the model give different values.');
         differs = true;

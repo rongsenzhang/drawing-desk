@@ -180,3 +180,16 @@ test('an optional model outage is an internal action and adds no request to the 
   assert.ok(mixed.includes('Which revision'));
   assert.doesNotMatch(mixed, /model|provider|controlled copy|service unavailable/i);
 });
+
+test('a model quote must identify the field and its location must have a positive area', () => {
+  const c = { ...context(), remote: model() };
+  const revision = c.remote.fields.find((row) => row.key === 'revision');
+  const check = () => createEnquiryBrief(request, c).fields.find((row) => row.key === 'revision').state;
+  revision.evidence = 'MATERIAL: ALUMINIUM';
+  assert.equal(check(), 'unknown');
+  revision.evidence = 'REVISION: A';
+  revision.box = [100, 100, 100, 110];
+  assert.equal(check(), 'unknown');
+  revision.box = [100, 100, 140, 110];
+  assert.equal(check(), 'aligned');
+});
